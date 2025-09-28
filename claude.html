@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desktop Virtuale</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            height: 100vh;
+            overflow: hidden;
+            color: white;
+        }
+
+        .desktop {
+            position: relative;
+            height: 100vh;
+            background: radial-gradient(circle at 30% 70%, rgba(220, 20, 60, 0.1) 0%, transparent 50%);
+        }
+
+        .taskbar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 50px;
+            background: rgba(26, 26, 26, 0.95);
+            border-top: 2px solid #dc143c;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+        }
+
+        .start-menu {
+            background: #dc143c;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .start-menu:hover {
+            background: #b91c3c;
+            transform: scale(1.05);
+        }
+
+        .taskbar-items {
+            flex: 1;
+            display: flex;
+            gap: 10px;
+            margin-left: 20px;
+        }
+
+        .taskbar-item {
+            background: rgba(69, 69, 69, 0.8);
+            border: none;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .taskbar-item:hover {
+            background: rgba(220, 20, 60, 0.8);
+            border-color: #dc143c;
+        }
+
+        .taskbar-item.active {
+            background: #dc143c;
+            border-color: white;
+        }
+
+        .clock {
+            color: white;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .desktop-icons {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, 80px);
+            gap: 20px;
+            z-index: 1;
+        }
+
+        .desktop-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .desktop-icon:hover {
+            background: rgba(220, 20, 60, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #454545 0%, #2d2d2d 100%);
+            border: 2px solid #dc143c;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .icon-label {
+            font-size: 12px;
+            text-align: center;
+            color: white;
+        }
+
+        .window {
+            position: absolute;
+            background: rgba(26, 26, 26, 0.95);
+            border: 1px solid #dc143c;
+            border-radius: 8px;
+            min-width: 300px;
+            min-height: 200px;
+            display: none;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .window.active {
+            z-index: 100;
+        }
+
+        .window-header {
+            background: linear-gradient(90deg, #dc143c, #b91c3c);
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: move;
+            user-select: none;
+        }
+
+        .window-title {
+            font-weight: bold;
+            color: white;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 5px;
+        }
+
+        .window-btn {
+            width: 20px;
+            height: 20px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            color: white;
+        }
+
+        .minimize { background: #ffa500; }
+        .maximize { background: #32cd32; }
+        .close { background: #ff4444; }
+
+        .window-content {
+            padding: 20px;
+            height: calc(100% - 50px);
+            overflow-y: auto;
+        }
+
+        .calculator {
+            width: 250px;
+            height: 350px;
+        }
+
+        .calc-display {
+            width: 100%;
+            height: 50px;
+            background: #454545;
+            border: 1px solid #dc143c;
+            color: white;
+            text-align: right;
+            padding: 10px;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .calc-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+        }
+
+        .calc-btn {
+            height: 50px;
+            background: #454545;
+            border: 1px solid #666;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.2s;
+        }
+
+        .calc-btn:hover {
+            background: #dc143c;
+        }
+
+        .calc-btn.operator {
+            background: #dc143c;
+        }
+
+        .todo-app {
+            width: 350px;
+            height: 400px;
+        }
+
+        .todo-input {
+            width: 100%;
+            padding: 10px;
+            background: #454545;
+            border: 1px solid #dc143c;
+            color: white;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+        .todo-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .todo-item {
+            background: rgba(69, 69, 69, 0.5);
+            padding: 10px;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 3px solid #dc143c;
+        }
+
+        .todo-item.completed {
+            opacity: 0.6;
+            text-decoration: line-through;
+        }
+
+        .todo-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .todo-btn {
+            background: #dc143c;
+            border: none;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .notepad {
+            width: 400px;
+            height: 350px;
+        }
+
+        .notepad-content {
+            width: 100%;
+            height: 100%;
+            background: #454545;
+            border: 1px solid #dc143c;
+            color: white;
+            padding: 10px;
+            resize: none;
+            font-family: 'Courier New', monospace;
+        }
+
+        .file-manager {
+            width: 500px;
+            height: 400px;
+        }
+
+        .file-toolbar {
+            background: #454545;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .file-btn {
+            background: #dc143c;
+            border: none;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        .file-list {
+            background: rgba(69, 69, 69, 0.3);
+            height: 300px;
+            overflow-y: auto;
+            border: 1px solid #666;
+            border-radius: 5px;
+        }
+
+        .file-item {
+            padding: 10px;
+            border-bottom: 1px solid #333;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .file-item:hover {
+            background: rgba(220, 20, 60, 0.2);
+        }
+
+        .media-player {
+            width: 400px;
+            height: 300px;
+        }
+
+        .player-controls {
+            background: #454545;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .play-btn {
+            background: #dc143c;
+            border: none;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            margin: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .desktop-icons {
+                grid-template-columns: repeat(4, 60px);
+                gap: 15px;
+            }
+            
+            .icon {
+                width: 40px;
+                height: 40px;
+                font-size: 20px;
+            }
+            
+            .window {
+                width: 90vw !important;
+                height: 70vh !important;
+                left: 5vw !important;
+                top: 10vh !important;
+            }
+            
+            .taskbar-items {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="desktop" id="desktop">
+        <!-- Desktop Icons -->
+        <div class="desktop-icons">
+            <div class="desktop-icon" onclick="openApp('calculator')">
+                <div class="icon">🔢</div>
+                <div class="icon-label">Calcolatrice</div>
+            </div>
+            <div class="desktop-icon" onclick="openApp('todo')">
+                <div class="icon">📝</div>
+                <div class="icon-label">Task Manager</div>
+            </div>
+            <div class="desktop-icon" onclick="openApp('notepad')">
+                <div class="icon">📄</div>
+                <div class="icon-label">Blocco Note</div>
+            </div>
+            <div class="desktop-icon" onclick="openApp('filemanager')">
+                <div class="icon">📁</div>
+                <div class="icon-label">File Manager</div>
+            </div>
+            <div class="desktop-icon" onclick="openApp('mediaplayer')">
+                <div class="icon">🎵</div>
+                <div class="icon-label">Media Player</div>
+            </div>
+        </div>
+
+        <!-- Calculator Window -->
+        <div class="window calculator" id="calculatorWindow">
+            <div class="window-header" onmousedown="startDrag(event, 'calculatorWindow')">
+                <span class="window-title">Calcolatrice</span>
+                <div class="window-controls">
+                    <button class="window-btn minimize" onclick="minimizeWindow('calculatorWindow')">_</button>
+                    <button class="window-btn close" onclick="closeWindow('calculatorWindow')">×</button>
+                </div>
+            </div>
+            <div class="window-content">
+                <input type="text" class="calc-display" id="calcDisplay" readonly>
+                <div class="calc-buttons">
+                    <button class="calc-btn" onclick="clearCalc()">C</button>
+                    <button class="calc-btn" onclick="calcInput('/')" class="operator">÷</button>
+                    <button class="calc-btn" onclick="calcInput('*')" class="operator">×</button>
+                    <button class="calc-btn" onclick="deleteLast()">⌫</button>
+                    <button class="calc-btn" onclick="calcInput('7')">7</button>
+                    <button class="calc-btn" onclick="calcInput('8')">8</button>
+                    <button class="calc-btn" onclick="calcInput('9')">9</button>
+                    <button class="calc-btn operator" onclick="calcInput('-')">-</button>
+                    <button class="calc-btn" onclick="calcInput('4')">4</button>
+                    <button class="calc-btn" onclick="calcInput('5')">5</button>
+                    <button class="calc-btn" onclick="calcInput('6')">6</button>
+                    <button class="calc-btn operator" onclick="calcInput('+')">+</button>
+                    <button class="calc-btn" onclick="calcInput('1')">1</button>
+                    <button class="calc-btn" onclick="calcInput('2')">2</button>
+                    <button class="calc-btn" onclick="calcInput('3')">3</button>
+                    <button class="calc-btn operator" onclick="calculate()" style="grid-row: span 2;">=</button>
+                    <button class="calc-btn" onclick="calcInput('0')" style="grid-column: span 2;">0</button>
+                    <button class="calc-btn" onclick="calcInput('.')">.</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Todo App Window -->
+        <div class="window todo-app" id="todoWindow">
+            <div class="window-header" onmousedown="startDrag(event, 'todoWindow')">
+                <span class="window-title">Task Manager</span>
+                <div class="window-controls">
+                    <button class="window-btn minimize" onclick="minimizeWindow('todoWindow')">_</button>
+                    <button class="window-btn close" onclick="closeWindow('todoWindow')">×</button>
+                </div>
+            </div>
+            <div class="window-content">
+                <input type="text" class="todo-input" id="todoInput" placeholder="Aggiungi un nuovo task..." onkeypress="handleTodoInput(event)">
+                <div class="todo-list" id="todoList">
+                    <!-- Tasks will be added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Notepad Window -->
+        <div class="window notepad" id="notepadWindow">
+            <div class="window-header" onmousedown="startDrag(event, 'notepadWindow')">
+                <span class="window-title">Blocco Note</span>
+                <div class="window-controls">
+                    <button class="window-btn minimize" onclick="minimizeWindow('notepadWindow')">_</button>
+                    <button class="window-btn close" onclick="closeWindow('notepadWindow')">×</button>
+                </div>
+            </div>
+            <div class="window-content">
+                <textarea class="notepad-content" placeholder="Inizia a scrivere qui..."></textarea>
+            </div>
+        </div>
+
+        <!-- File Manager Window -->
+        <div class="window file-manager" id="filemanagerWindow">
+            <div class="window-header" onmousedown="startDrag(event, 'filemanagerWindow')">
+                <span class="window-title">File Manager</span>
+                <div class="window-controls">
+                    <button class="window-btn minimize" onclick="minimizeWindow('filemanagerWindow')">_</button>
+                    <button class="window-btn close" onclick="closeWindow('filemanagerWindow')">×</button>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="file-toolbar">
+                    <button class="file-btn" onclick="createFolder()">📁 Nuova Cartella</button>
+                    <button class="file-btn" onclick="createFile()">📄 Nuovo File</button>
+                </div>
+                <div class="file-list" id="fileList">
+                    <div class="file-item">📁 Documenti</div>
+                    <div class="file-item">📁 Immagini</div>
+                    <div class="file-item">📁 Musica</div>
+                    <div class="file-item">📄 readme.txt</div>
+                    <div class="file-item">📄 progetti.docx</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Media Player Window -->
+        <div class="window media-player" id="mediaplayerWindow">
+            <div class="window-header" onmousedown="startDrag(event, 'mediaplayerWindow')">
+                <span class="window-title">Media Player</span>
+                <div class="window-controls">
+                    <button class="window-btn minimize" onclick="minimizeWindow('mediaplayerWindow')">_</button>
+                    <button class="window-btn close" onclick="closeWindow('mediaplayerWindow')">×</button>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="player-controls">
+                    <h3>🎵 Ora in riproduzione</h3>
+                    <p>Virtual Desktop - Ambient Mix</p>
+                    <div>
+                        <button class="play-btn" onclick="togglePlay()">⏯️</button>
+                        <button class="play-btn" onclick="prevTrack()">⏮️</button>
+                        <button class="play-btn" onclick="nextTrack()">⏭️</button>
+                    </div>
+                    <div style="margin-top: 20px;">
+                        <input type="range" style="width: 100%;" value="50">
+                        <p style="margin-top: 10px;">Volume: 50%</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Taskbar -->
+        <div class="taskbar">
+            <button class="start-menu" onclick="toggleStartMenu()">🖥️ Start</button>
+            <div class="taskbar-items" id="taskbarItems">
+                <!-- Open apps will appear here -->
+            </div>
+            <div class="clock" id="clock"></div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let draggedElement = null;
+        let dragOffset = { x: 0, y: 0 };
+        let calcExpression = '';
+        let todos = [];
+        let openWindows = new Set();
+        let isPlaying = false;
+
+        // Initialize desktop
+        function initDesktop() {
+            updateClock();
+            setInterval(updateClock, 1000);
+            
+            // Position windows randomly on load
+            const windows = document.querySelectorAll('.window');
+            windows.forEach((window, index) => {
+                const x = 100 + (index * 50);
+                const y = 50 + (index * 50);
+                window.style.left = x + 'px';
+                window.style.top = y + 'px';
+            });
+        }
+
+        // Clock functionality
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('clock').textContent = timeString;
+        }
+
+        // Window management
+        function openApp(appName) {
+            const windowId = appName + 'Window';
+            const window = document.getElementById(windowId);
+            
+            if (window) {
+                window.style.display = 'block';
+                window.classList.add('active');
+                openWindows.add(windowId);
+                updateTaskbar();
+                bringToFront(windowId);
+            }
+        }
+
+        function closeWindow(windowId) {
+            const window = document.getElementById(windowId);
+            window.style.display = 'none';
+            window.classList.remove('active');
+            openWindows.delete(windowId);
+            updateTaskbar();
+        }
+
+        function minimizeWindow(windowId) {
+            const window = document.getElementById(windowId);
+            window.style.display = 'none';
+            updateTaskbar();
+        }
+
+        function bringToFront(windowId) {
+            const windows = document.querySelectorAll('.window');
+            windows.forEach(w => w.classList.remove('active'));
+            document.getElementById(windowId).classList.add('active');
+        }
+
+        function updateTaskbar() {
+            const taskbarItems = document.getElementById('taskbarItems');
+            taskbarItems.innerHTML = '';
+            
+            openWindows.forEach(windowId => {
+                const button = document.createElement('button');
+                button.className = 'taskbar-item';
+                button.textContent = getWindowTitle(windowId);
+                button.onclick = () => {
+                    const window = document.getElementById(windowId);
+                    if (window.style.display === 'none') {
+                        window.style.display = 'block';
+                    }
+                    bringToFront(windowId);
+                };
+                taskbarItems.appendChild(button);
+            });
+        }
+
+        function getWindowTitle(windowId) {
+            const titles = {
+                'calculatorWindow': 'Calcolatrice',
+                'todoWindow': 'Tasks',
+                'notepadWindow': 'Note',
+                'filemanagerWindow': 'Files',
+                'mediaplayerWindow': 'Media'
+            };
+            return titles[windowId] || 'App';
+        }
+
+        // Drag functionality
+        function startDrag(e, windowId) {
+            draggedElement = document.getElementById(windowId);
+            const rect = draggedElement.getBoundingClientRect();
+            dragOffset.x = e.clientX - rect.left;
+            dragOffset.y = e.clientY - rect.top;
+            
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('mouseup', stopDrag);
+            bringToFront(windowId);
+        }
+
+        function drag(e) {
+            if (draggedElement) {
+                const newX = Math.max(0, Math.min(window.innerWidth - 200, e.clientX - dragOffset.x));
+                const newY = Math.max(0, Math.min(window.innerHeight - 100, e.clientY - dragOffset.y));
+                
+                draggedElement.style.left = newX + 'px';
+                draggedElement.style.top = newY + 'px';
+            }
+        }
+
+        function stopDrag() {
+            draggedElement = null;
+            document.removeEventListener('mousemove', drag);
+            document.removeEventListener('mouseup', stopDrag);
+        }
+
+        // Calculator functions
+        function calcInput(value) {
+            const display = document.getElementById('calcDisplay');
+            display.value += value;
+        }
+
+        function clearCalc() {
+            document.getElementById('calcDisplay').value = '';
+        }
+
+        function deleteLast() {
+            const display = document.getElementById('calcDisplay');
+            display.value = display.value.slice(0, -1);
+        }
+
+        function calculate() {
+            const display = document.getElementById('calcDisplay');
+            try {
+                const result = eval(display.value.replace('×', '*').replace('÷', '/'));
+                display.value = result;
+            } catch (error) {
+                display.value = 'Errore';
+            }
+        }
+
+        // Todo functions
+        function handleTodoInput(e) {
+            if (e.key === 'Enter') {
+                addTodo();
+            }
+        }
+
+        function addTodo() {
+            const input = document.getElementById('todoInput');
+            const text = input.value.trim();
+            
+            if (text) {
+                const todo = {
+                    id: Date.now(),
+                    text: text,
+                    completed: false
+                };
+                todos.push(todo);
+                input.value = '';
+                renderTodos();
+            }
+        }
+
+        function toggleTodo(id) {
+            const todo = todos.find(t => t.id === id);
+            if (todo) {
+                todo.completed = !todo.completed;
+                renderTodos();
+            }
+        }
+
+        function deleteTodo(id) {
+            todos = todos.filter(t => t.id !== id);
+            renderTodos();
+        }
+
+        function renderTodos() {
+            const todoList = document.getElementById('todoList');
+            todoList.innerHTML = '';
+            
+            todos.forEach(todo => {
+                const todoItem = document.createElement('div');
+                todoItem.className = `todo-item ${todo.completed ? 'completed' : ''}`;
+                todoItem.innerHTML = `
+                    <span>${todo.text}</span>
+                    <div class="todo-actions">
+                        <button class="todo-btn" onclick="toggleTodo(${todo.id})">
+                            ${todo.completed ? '↩️' : '✅'}
+                        </button>
+                        <button class="todo-btn" onclick="deleteTodo(${todo.id})">🗑️</button>
+                    </div>
+                `;
+                todoList.appendChild(todoItem);
+            });
+        }
+
+        // File manager functions
+        function createFolder() {
+            const name = prompt('Nome della nuova cartella:');
+            if (name) {
+                const fileList = document.getElementById('fileList');
+                const newFolder = document.createElement('div');
+                newFolder.className = 'file-item';
+                newFolder.innerHTML = '📁 ' + name;
+                fileList.appendChild(newFolder);
+            }
+        }
+
+        function createFile() {
+            const name = prompt('Nome del nuovo file:');
+            if (name) {
+                const fileList = document.getElementById('fileList');
+                const newFile = document.createElement('div');
+                newFile.className = 'file-item';
+                newFile.innerHTML = '📄 ' + name;
+                fileList.appendChild(newFile);
+            }
+        }
+
+        // Media player functions
+        function togglePlay() {
+            isPlaying = !isPlaying;
+            // Simulate play/pause functionality
+            console.log(isPlaying ? 'Playing...' : 'Paused');
+        }
+
+        function prevTrack() {
+            console.log('Previous track');
+        }
+
+        function nextTrack() {
+            console.log('Next track');
+        }
+
+        // Start menu (placeholder)
+        function toggleStartMenu() {
+            alert('Menu Start - Feature coming soon!');
+        }
+
+        // Initialize on load
+        window.addEventListener('load', initDesktop);
+    </script>
+</body>
+</html>
